@@ -1443,7 +1443,7 @@ case 'laporan-iklim-madrasah':app.innerHTML=renderLaporanIklimMadrasahPage();bre
 case 'laporan-iklim-madrasah-madrasah':app.innerHTML=renderLaporanIklimMadrasahPerMadrasahPage();break;
 case 'laporan-iklim-madrasah-kkma':app.innerHTML=renderLaporanIklimMadrasahPerKKMAPage();break;
 case 'ubah-password':app.innerHTML=renderUbahPassword();break;
-case 'backup-restore':app.innerHTML=renderBackupRestore();break;
+case 'backup-restore':app.innerHTML=renderBackupRestore();setTimeout(fsInit,30);break;
 case 'activation-codes':app.innerHTML=renderActivationCodes();break;
 default:app.innerHTML=renderDashboard();
 }
@@ -5450,6 +5450,160 @@ function initDefaultMadrasah(){
 // Tidak ada data contoh; setiap pengguna mengisi data madrasah sendiri.
 if(getMadrasah().length===0)saveMadrasah([]);
 }
+
+// ===== PENYIMPANAN LANGSUNG KE FILE HARDISK (File System Access API) =====
+// Menyimpan data supervisi ke satu file JSON pilihan pengguna di hardisk.
+// Hanya berjalan di Chrome/Edge desktop. Tidak berisi akun, password, atau kode aktivasi.
+const FS_DB_NAME='supervisi_fs_v1',FS_DB_STORE='handles',FS_HANDLE_KEY='dataFile',FS_META_KEY='supervisi_fs_meta_v1';
+var fsHandle=null,fsEnabled=false,fsDirty=false,fsSaveTimer=null,fsLastSaved=null,fsFileHasData=false,fsStatus='none',fsStatusMsg='';
+function fsDataKeys(){return[APP_KEY,APP_KEY_RA,MADRASAH_KEY,MADRASAH_KEY_RA,GURU_KEY,GURU_KEY_RA,PENGAWAS_KEY,INDIKATOR_KEY,KOKURIKULER_KEY,EKSTRAKURIKULER_KEY,IKLIM_MADRASAH_KEY,TA_LAPORAN_KEY].filter(function(v,i,a){return !!v&&a.indexOf(v)===i});}
+function fsSupported(){try{return typeof window.showSaveFilePicker==='function'&&window.isSecureContext!==false}catch(e){return false}}
+function fsOpenDb(){return new Promise(function(res,rej){var r=indexedDB.open(FS_DB_NAME,1);r.onupgradeneeded=function(){if(!r.result.objectStoreNames.contains(FS_DB_STORE))r.result.createObjectStore(FS_DB_STORE)};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+function fsIdb(mode,fn){return fsOpenDb().then(function(db){return new Promise(function(res,rej){var tx=db.transaction(FS_DB_STORE,mode);var req=fn(tx.objectStore(FS_DB_STORE));req.onsuccess=function(){res(req.result)};req.onerror=function(){rej(req.error)};tx.oncomplete=function(){db.close()}})})}
+function fsIdbGet(k){return fsIdb('readonly',function(st){return st.get(k)})}
+function fsIdbPut(k,v){return fsIdb('readwrite',function(st){return st.put(v,k)})}
+function fsIdbDel(k){return fsIdb('readwrite',function(st){return st.delete(k)})}
+function fsReadMeta(){try{return JSON.parse(localStorage.getItem(FS_META_KEY))||{}}catch(e){return{}}}
+function fsSaveMeta(){try{localStorage.setItem(FS_META_KEY,JSON.stringify({enabled:!!fsEnabled,fileName:fsHandle&&fsHandle.name||'',lastSaved:fsLastSaved}))}catch(e){}}
+function fsCollectPayload(){
+var data={};
+fsDataKeys().forEach(function(k){
+var raw=null;try{raw=localStorage.getItem(k)}catch(e){raw=null}
+if(raw===null||raw===undefined)return;
+var parsed;try{parsed=JSON.parse(raw)}catch(e){parsed=raw}
+data[k]=parsed;
+});
+return{app:'aplikasi-supervisi-jatim-v4',format:'local-data',version:1,savedAt:new Date().toISOString(),note:'Data supervisi lokal milik perangkat ini. Tidak memuat kredensial akun.',data:data};
+}
+function fsPayloadEmpty(p){
+if(!p||!p.data)return true;
+var keys=Object.keys(p.data);if(!keys.length)return true;
+return keys.every(function(k){var v=p.data[k];if(v===null||v===undefined)return true;if(Array.isArray(v))return v.length===0;if(typeof v==='string')return v.trim()===''||v==='[]'||v==='null';if(typeof v==='object')return Object.keys(v).length===0;return false});
+}
+function fsApplyPayload(data){
+var allowed=fsDataKeys();
+Object.keys(data||{}).forEach(function(k){if(allowed.indexOf(k)<0)return;try{localStorage.setItem(k,JSON.stringify(data[k]))}catch(e){}});
+}
+async function fsPermission(){if(!fsHandle)return 'no-handle';try{return await fsHandle.queryPermission({mode:'readwrite'})}catch(e){return 'error'}}
+async function fsRequestAccess(){
+if(!fsHandle){alert('Belum ada file tersambung.');return false}
+try{var st=await fsHandle.requestPermission({mode:'readwrite'});if(st==='granted'){fsEnabled=true;fsStatus='connected';fsSaveMeta();fsRefreshUI();return true}}catch(e){}
+alert('Izin akses file belum diberikan. Klik tombol dan pilih "Izinkan/Edit" pada dialog browser.');
+fsRefreshUI();return false;
+}
+function fsPayloadSummary(p){
+var out=[];var d=(p&&p.data)||{};
+[[APP_KEY,'Supervisi MI'],[APP_KEY_RA,'Supervisi RA'],[MADRASAH_KEY,'Madrasah'],[GURU_KEY,'Guru']].forEach(function(x){var v=d[x[0]];if(Array.isArray(v))out.push(x[1]+': '+v.length)});
+return out.join(' • ');
+}
+async function fsWriteNow(isAuto){
+if(!fsHandle)return false;
+var perm=await fsPermission();
+if(perm!=='granted'){fsStatus='perlu-izin';fsStatusMsg='Izin tulis ke file belum diberikan.';fsRefreshUI();return false}
+var payload=fsCollectPayload();
+var empty=fsPayloadEmpty(payload);
+if(isAuto&&empty&&fsFileHasData){fsStatus='dilewati';fsStatusMsg='Penyimpanan otomatis dilewati karena data di perangkat ini kosong, sedangkan file sudah berisi data.';fsRefreshUI();return false}
+try{
+var w=await fsHandle.createWritable();
+await w.write(JSON.stringify(payload,null,2));
+await w.close();
+fsLastSaved=payload.savedAt;fsFileHasData=!empty;fsDirty=false;fsStatus='saved';fsStatusMsg='';fsSaveMeta();fsRefreshUI();
+return true;
+}catch(e){fsStatus='error';fsStatusMsg=e&&e.message?e.message:String(e);fsRefreshUI();return false}
+}
+function fsScheduleSave(){fsDirty=true;if(fsSaveTimer)clearTimeout(fsSaveTimer);fsSaveTimer=setTimeout(function(){fsSaveTimer=null;fsWriteNow(true)},1500)}
+function fsInstallHooks(){
+if(!fsSupported())return;
+try{
+if(Storage.prototype.__supervisiFsHooked)return;
+var orig=Storage.prototype.setItem;
+Storage.prototype.setItem=function(k,v){
+var r=orig.call(this,k,v);
+try{if(this===window.localStorage&&fsEnabled&&fsHandle&&fsDataKeys().indexOf(k)>=0)fsScheduleSave()}catch(e){}
+return r;
+};
+Storage.prototype.__supervisiFsHooked=true;
+}catch(e){}
+}
+async function fsInit(){
+if(!fsSupported()){fsRefreshUI();return}
+var meta=fsReadMeta();
+try{var h=await fsIdbGet(FS_HANDLE_KEY);if(h)fsHandle=h}catch(e){}
+if(fsHandle){
+fsEnabled=!!meta.enabled;fsLastSaved=meta.lastSaved||null;
+var perm=await fsPermission();
+if(perm==='granted'){
+try{var f=await fsHandle.getFile();var t=f.size?await f.text():'';var parsed=t.trim()?JSON.parse(t):null;fsFileHasData=parsed?!fsPayloadEmpty(parsed):false}catch(e){fsFileHasData=!!meta.lastSaved}
+fsStatus=fsEnabled?'connected':'paused';
+}else{fsStatus='perlu-izin'}
+}else{fsEnabled=false;fsStatus='none'}
+fsRefreshUI();
+}
+async function fsConnect(){
+if(!fsSupported()){alert('Browser ini belum mendukung penyimpanan langsung ke file hardisk. Gunakan Chrome atau Microsoft Edge di laptop, atau pakai tombol Download Backup.');return}
+try{
+var h=await window.showSaveFilePicker({suggestedName:'data-supervisi-jatim.json',types:[{description:'Berkas data supervisi (JSON)',accept:{'application/json':['.json']}}]});
+var existing=false;
+try{var f=await h.getFile();if(f.size>0){var t=await f.text();var parsed=t.trim()?JSON.parse(t):null;existing=parsed?!fsPayloadEmpty(parsed):false}}catch(e){existing=false}
+if(existing&&!confirm('File tersebut sudah berisi data supervisi. Timpa dengan data dari perangkat ini?'))return;
+fsHandle=h;fsEnabled=true;fsFileHasData=existing;fsStatus='connected';
+await fsIdbPut(FS_HANDLE_KEY,h);fsSaveMeta();
+var ok=await fsWriteNow(false);
+if(ok)alert('Tersambung ke "'+(h.name||'file')+'". Setiap perubahan akan tersimpan otomatis ke file ini.');
+fsRefreshUI();
+}catch(e){if(e&&e.name==='AbortError')return;alert('Gagal menyambungkan file: '+(e&&e.message?e.message:e))}
+}
+async function fsSaveNow(){if(!fsHandle){alert('Belum ada file tersambung.');return}var ok=await fsWriteNow(false);if(ok)alert('Data tersimpan ke "'+(fsHandle.name||'file')+'".')}
+async function fsRestoreFromFile(){
+if(!fsHandle){alert('Belum ada file tersambung. Sambungkan file terlebih dahulu.');return}
+var perm=await fsPermission();
+if(perm!=='granted'){var granted=await fsRequestAccess();if(!granted)return}
+try{
+var f=await fsHandle.getFile();var t=await f.text();var parsed=JSON.parse(t);
+if(!parsed||parsed.format!=='local-data'||!parsed.data)throw new Error('Berkas bukan file data aplikasi ini.');
+if(!confirm('Data di perangkat ini akan ditimpa dengan isi "'+f.name+'". Lanjutkan?'))return;
+fsApplyPayload(parsed.data);
+fsFileHasData=!fsPayloadEmpty(parsed);fsStatus='connected';
+alert('Data berhasil dimuat dari file hardisk.');
+render();
+}catch(e){alert('Gagal memuat file: '+(e&&e.message?e.message:e))}
+}
+async function fsDisconnect(){
+if(!confirm('Putuskan penyimpanan file? Data di perangkat tidak dihapus.'))return;
+fsEnabled=false;fsHandle=null;fsFileHasData=false;fsStatus='none';
+try{await fsIdbDel(FS_HANDLE_KEY)}catch(e){}
+fsSaveMeta();fsRefreshUI();
+}
+function fsTimeLabel(iso){if(!iso)return '-';try{return new Date(iso).toLocaleString('id-ID')}catch(e){return iso}}
+function fsCardInner(){
+var h='<h3 style="margin-bottom:10px">\uD83D\uDCBE Penyimpanan File di Hardisk</h3>';
+h+='<p style="color:#64748b;font-size:.85rem;margin-bottom:12px">Pilih satu file JSON di laptop. Setelah tersambung, setiap perubahan data supervisi tersimpan otomatis ke file tersebut. Data tetap milik perangkat ini dan tidak dikirim ke server.</p>';
+if(!fsSupported()){
+h+='<div style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:12px;font-size:.85rem">Browser ini belum mendukung penyimpanan langsung ke file. Gunakan <b>Chrome</b> atau <b>Microsoft Edge</b> di laptop, atau gunakan Download Backup.</div>';
+return h;
+}
+if(!fsHandle){
+h+='<button class="btn btn-primary" onclick="fsConnect()">\uD83D\uDCC2 Pilih File Penyimpanan</button>';
+h+='<div style="color:#64748b;font-size:.8rem;margin-top:10px">Contoh: simpan sebagai <code>D:\\Data Supervisi\\data-supervisi-jatim.json</code></div>';
+return h;
+}
+var badge=fsStatus==='connected'||fsStatus==='saved'?'#dcfce7;color:#166534':(fsStatus==='perlu-izin'||fsStatus==='dilewati'?'#fef9c3;color:#854d0e':'#fee2e2;color:#991b1b');
+h+='<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px"><span style="background:'+badge+';border-radius:999px;padding:5px 12px;font-size:.78rem;font-weight:600">'+(fsStatus==='saved'?'\u2713 Tersimpan':(fsStatus==='connected'?'\u2713 Tersambung':(fsStatus==='perlu-izin'?'Perlu izin akses':(fsStatus==='dilewati'?'Dilewati (data kosong)':'Gagal menyimpan'))))+'</span><span style="font-size:.85rem;color:#334155"><b>'+String(fsHandle.name||'file')+'</b></span></div>';
+h+='<div style="font-size:.8rem;color:#64748b;margin-bottom:6px">Terakhir tersimpan: '+fsTimeLabel(fsLastSaved)+'</div>';
+if(fsStatusMsg)h+='<div style="font-size:.8rem;color:#9a3412;margin-bottom:8px">'+fsStatusMsg+'</div>';
+h+='<div style="display:flex;flex-wrap:wrap;gap:8px">';
+if(fsStatus==='perlu-izin')h+='<button class="btn btn-primary" onclick="fsRequestAccess()">\uD83D\uDD13 Izinkan Akses</button>';
+h+='<button class="btn btn-success" onclick="fsSaveNow()">\uD83D\uDCBE Simpan Sekarang</button>';
+h+='<button class="btn btn-warning" onclick="fsRestoreFromFile()">\u21BA Muat dari File</button>';
+h+='<button class="btn btn-secondary" onclick="fsDisconnect()">Putuskan</button>';
+h+='</div>';
+h+='<div style="font-size:.78rem;color:#64748b;margin-top:10px">Catatan: izin file dapat diminta ulang browser setelah dibuka kembali. Klik "Izinkan Akses" bila status berubah. Data tetap ada di penyimpanan browser bila file diputuskan.</div>';
+return h;
+}
+function fsRefreshUI(){var el=document.getElementById('fsStorageCard');if(el)el.innerHTML=fsCardInner();}
+try{window.SupervisiFsStorage={supported:fsSupported,dataKeys:fsDataKeys,collect:fsCollectPayload,isEmpty:fsPayloadEmpty};}catch(e){}
+try{window.addEventListener('beforeunload',function(e){if(fsEnabled&&fsHandle&&fsDirty){e.preventDefault();e.returnValue=''}})}catch(e){}
+
 // ===== BACKUP & RESTORE =====
 function renderBackupRestore(){
 var html='<div class="card"><h2 style="margin-bottom:20px">&#128190; Export/Backup & Restore</h2>';
@@ -5462,7 +5616,8 @@ html+='<div class="stat-card"><h3 style="margin-bottom:15px">&#128228; Restore</
 html+='<p style="color:#64748b;font-size:.85rem;margin-bottom:15px">Upload file backup JSON untuk mengembalikan data. Data saat ini akan ditimpa.</p>';
 html+='<button class="btn btn-warning" onclick="document.getElementById(\'restoreFile\').click()">&#128228; Upload & Restore</button>';
 html+='<input type="file" id="restoreFile" accept=".json" style="display:none" onchange="importRestore(event)"></div>';
-html+='</div></div>';
+html+='</div>';
+html+='<div class="stat-card" id="fsStorageCard" style="margin-top:16px">'+fsCardInner()+'</div></div>';
 html+='<div class="no-print" style="margin-top:20px;text-align:right"><button class="btn btn-danger" onclick="navigate(\'dashboard\')" style="padding:8px 20px">\u2715 Tutup</button></div>';
 return html;
 }
@@ -5820,9 +5975,11 @@ function renderLaporanIklimMadrasahPerKKMAPage(){return renderLaporanPerKKMAGene
 function cetakLaporanIklimMadrasahPerMadrasah(mName){cetakLaporanPerMadrasahGeneric(mName,'Supervisi Iklim Madrasah',getIklimMadrasah,IKLIM_MADRASAH);}
 function cetakLaporanIklimMadrasahPerKKMA(){cetakLaporanPerKKMAGeneric('Supervisi Iklim Madrasah',getIklimMadrasah,IKLIM_MADRASAH);}
 
+fsInstallHooks();
 initDefaultMadrasah();
 (async function(){try{if(window.GithubSync)await window.GithubSync.refreshFromPublic();}catch(e){console.warn('Gagal memuat kode publik:',e)}checkAuth();})();
 render();
+setTimeout(function(){try{if(fsSupported())fsInit()}catch(e){}},800);
 </script>
 </body>
 </html>
