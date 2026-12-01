@@ -357,6 +357,23 @@ body .header-user .badge{display:none!important}
 .header-user>strong{display:inline-block;white-space:nowrap}
 }
 @media(max-width:600px){.pg-head h2{font-size:1.2rem}.ek-stat b{font-size:1.45rem}.ek-stat{padding:14px 10px}.ek-panel{padding:14px}.ek-table{font-size:.78rem}.ek-table th,.ek-table td{padding:9px 10px}}
+/* ===== IDENTITAS DI HEADER + KREDIT DI SIDEBAR ===== */
+.header-top{justify-content:flex-start;gap:10px}
+.header-brand>div{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.header-brand .header-user{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.74rem;line-height:1.25;color:#4b5563;margin-top:2px;min-width:0}
+.header-brand .header-user strong{font-weight:600;color:#1f2937;white-space:nowrap}
+.header-brand .header-user .badge{background:#f3f4f6;border:1px solid #e5e7eb;color:#374151;padding:1px 8px;font-size:.66rem;line-height:1.5;border-radius:999px;display:inline-block}
+
+.sidebar{display:flex;flex-direction:column;max-height:calc(100vh - var(--hdr-h,100px))}
+.app-body{min-height:calc(100vh - var(--hdr-h,100px))}
+.sidebar .navbar{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
+.sidebar-credit{flex:0 0 auto;margin-top:auto;padding:14px 14px 18px;border-top:1px solid rgba(255,255,255,.10);font-size:.73rem;line-height:1.5;color:#adb5bd;text-align:center;background:rgba(0,0,0,.16);text-wrap:balance;position:sticky;bottom:0;z-index:2}
+.sidebar-credit p{margin:0;text-wrap:pretty}
+.sidebar-credit .sc-brand{color:#e5e7eb;font-weight:600;font-size:.75rem;margin-bottom:4px;text-wrap:balance}
+@media(max-width:900px){
+.sidebar-credit{padding:13px 14px calc(18px + env(safe-area-inset-bottom,0px));font-size:.72rem}
+.sidebar-credit .sc-brand{font-size:.74rem}
+}
 </style>
 </head>
 <body>
@@ -380,9 +397,9 @@ body .header-user .badge{display:none!important}
 <img src="logo-kemenag.png" alt="Logo Kemenag">
 <div>
 <h1>Aplikasi Supervisi PM-KBC</h1>
-</div>
-</div>
 <div class="header-user" id="headerUser"></div>
+</div>
+</div>
 </div>
 </header>
 <div class="app-body">
@@ -452,6 +469,10 @@ body .header-user .badge{display:none!important}
 </ul>
 </div>
 </nav>
+<div class="sidebar-credit">
+<p class="sc-brand">Aplikasi ini dibuat Oleh :<br>Subariyanto, S.Pd, M.Pd.I.</p>
+<p>Ketua Pokjawas Madrasah Kabupaten Jember</p>
+</div>
 </aside>
 <div class="app-main">
 <div class="main-content">
@@ -462,10 +483,6 @@ body .header-user .badge{display:none!important}
 <div id="app"></div>
 </div>
 </div>
-<footer class="site-footer">
-<p class="footer-brand">Aplikasi ini dibuat Oleh : Subariyanto, S.Pd, M.Pd.I.</p>
-<p>Ketua Pokjawas Madrasah Kabupaten Jember</p>
-</footer>
 </div>
 </div>
 </div>
@@ -591,6 +608,14 @@ showLogin();
 }
 }
 
+function syncHeaderHeight(){
+var hd=document.querySelector('.site-header');
+var h=hd?Math.round(hd.getBoundingClientRect().height):0;
+if(h>0)document.documentElement.style.setProperty('--hdr-h',h+'px');
+}
+window.addEventListener('resize',function(){syncHeaderHeight();});
+window.addEventListener('load',function(){syncHeaderHeight();setTimeout(syncHeaderHeight,300);});
+
 function showApp(session){
 document.getElementById('authOverlay').style.display='none';
 document.getElementById('appLayout').style.display='';
@@ -599,6 +624,7 @@ var roleNames={'admin':'Administrator','pengawas':'Pengawas','kepala':'Kepala Ma
 var userHtml='<strong>👤 '+escHtml(session.nama)+'</strong> <span class="badge">'+(roleNames[session.role]||'Pengawas')+'</span>';
 var userEl=document.getElementById('headerUser')||document.getElementById('sidebarUser');
 if(userEl)userEl.innerHTML=userHtml;
+syncHeaderHeight();setTimeout(syncHeaderHeight,120);
 applyRoleVisibility(session.role||'pengawas');
 }
 
