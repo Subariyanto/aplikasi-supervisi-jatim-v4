@@ -364,13 +364,15 @@ body .header-user .badge{display:none!important}
 .header-brand .header-user strong{font-weight:600;color:#1f2937;white-space:nowrap}
 .header-brand .header-user .badge{background:#f3f4f6;border:1px solid #e5e7eb;color:#374151;padding:1px 8px;font-size:.66rem;line-height:1.5;border-radius:999px;display:inline-block}
 
-.sidebar{display:flex;flex-direction:column;max-height:calc(100vh - var(--hdr-h,100px))}
+.sidebar{display:flex;flex-direction:column;max-height:calc(100vh - var(--hdr-h,100px));overflow:hidden}
 .app-body{min-height:calc(100vh - var(--hdr-h,100px))}
-.sidebar .navbar{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
-.sidebar-credit{flex:0 0 auto;margin-top:auto;padding:14px 14px 18px;border-top:1px solid rgba(255,255,255,.10);font-size:.73rem;line-height:1.5;color:#adb5bd;text-align:center;background:rgba(0,0,0,.16);text-wrap:balance;position:sticky;bottom:0;z-index:2}
+.sidebar .navbar{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding-bottom:16px;scrollbar-gutter:stable}
+.sidebar-credit{flex:0 0 auto;margin-top:auto;padding:14px 14px 18px;border-top:1px solid rgba(255,255,255,.10);font-size:.73rem;line-height:1.5;color:#adb5bd;text-align:center;background:#151d28;text-wrap:balance;z-index:2}
 .sidebar-credit p{margin:0;text-wrap:pretty}
 .sidebar-credit .sc-brand{color:#e5e7eb;font-weight:600;font-size:.75rem;margin-bottom:4px;text-wrap:balance}
 @media(max-width:900px){
+.sidebar{max-height:none;height:100%;top:0;bottom:0;padding-top:0}
+.sidebar .navbar{flex:1 1 auto;min-height:0;overflow-y:auto}
 .sidebar-credit{padding:13px 14px calc(18px + env(safe-area-inset-bottom,0px));font-size:.72rem}
 .sidebar-credit .sc-brand{font-size:.74rem}
 }
