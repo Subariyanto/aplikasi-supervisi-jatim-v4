@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function callerProfile() {
+      return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data;
+    }
+    function currentSession(p) {
+      return !('validAfter' in p) || request.auth.token.auth_time * 1000 >= p.validAfter.toMillis();
+    }
+    function activeCaller() {
+      let p = callerProfile();
+      return signedIn() && p.disabled != true && p.pendingDeletion != true &&
+        p.pendingClaims != true && currentSession(p);
+    }
+    function isAdmin() {
+      return activeCaller() && callerProfile().role == 'admin' && request.auth.token.admin == true;
+    }
+    match /profiles/{uid} {
+      allow read: if activeCaller() && (request.auth.uid == uid || isAdmin());
+      allow write: if false;
+    }
+    // Supervision and master datasets are local-only and never cloud-accessible.
+    match /accountData/{document=**} { allow read, write: if false; }
+    match /datasets/{document=**} { allow read, write: if false; }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
