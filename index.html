@@ -1253,9 +1253,60 @@ async function saveGithubPat(){var v=document.getElementById('githubPat').value.
 async function pullGithubCodes(){var r=await GithubSync.refreshFromPublic();if(!r||!r.codes)return alert('Gagal mengambil codes.json.');saveActivationCodes(r.codes);alert('Berhasil menarik '+r.codes.length+' kode dari gh-pages.');render();}
 async function pushGithubCodes(){var r=await GithubSync.pushIfConfigured(getActivationCodes(),'sync activation codes from admin');alert(r.synced?'Berhasil push kode ke gh-pages.':('Gagal push: '+(r.error||r.reason)));}
 function clearGithubPat(){if(confirm('Hapus PAT dari browser ini?')){GithubSync.clearPAT();showActivationSync();}}
+var activationAdminTab='codes';
+function setActivationAdminTab(tab){
+var session=getSession();if(!session||session.role!=='admin')return;
+activationAdminTab=tab==='accounts'?'accounts':'codes';render();
+}
+function renderActivationAdminTabs(){
+return '<div class="btn-group" role="tablist" aria-label="Pengaturan aktivasi dan akun" style="margin:14px 0"><button type="button" role="tab" aria-selected="'+(activationAdminTab==='codes')+'" class="btn '+(activationAdminTab==='codes'?'btn-primary':'btn-secondary')+'" onclick="setActivationAdminTab(\'codes\')">🔑 Kode Aktivasi</button><button type="button" role="tab" aria-selected="'+(activationAdminTab==='accounts')+'" class="btn '+(activationAdminTab==='accounts'?'btn-primary':'btn-secondary')+'" onclick="setActivationAdminTab(\'accounts\')">👥 Kelola Akun</button></div>';
+}
+function requireAccountAdmin(){var s=getSession();if(!s||s.role!=='admin'){alert('Akses ditolak. Hanya administrator yang dapat mengelola akun.');return false;}return true;}
+function accountRoleLabel(role){return {admin:'Administrator',pengawas:'Pengawas',kepala:'Kepala Madrasah'}[role]||role||'-';}
+function renderManageAccounts(){
+var users=getUsers(),session=getSession();
+var html='<div class="card"><h2>👥 Kelola Akun</h2>'+renderActivationAdminTabs()+'<p style="color:#64748b;margin:10px 0 20px">Menampilkan '+users.length+' akun yang tersimpan di browser ini. Akun di perangkat/browser lain tidak ditampilkan dan tidak ikut berubah. Sinkronisasi kode aktivasi tidak menyinkronkan akun atau password.</p><div style="overflow:auto"><table class="instrumen-table"><thead><tr><th>Nama</th><th>Username</th><th>Role</th><th>Aksi</th></tr></thead><tbody>';
+users.forEach(function(u,i){html+='<tr><td>'+escHtml(u.nama||'-')+(u.username===session.username?' <small>(Anda)</small>':'')+'</td><td>'+escHtml(u.username)+'</td><td>'+escHtml(accountRoleLabel(u.role))+'</td><td style="white-space:nowrap"><button class="btn btn-sm btn-warning" onclick="editManagedAccount('+i+')">✏️ Edit</button> <button class="btn btn-sm btn-info" onclick="resetManagedAccountPassword('+i+')">🔐 Reset Password</button> <button class="btn btn-sm btn-danger" '+(u.username===session.username?'disabled title="Akun yang sedang login tidak dapat dihapus"':'')+' onclick="deleteManagedAccount('+i+')">🗑️ Hapus</button></td></tr>';});
+return html+'</tbody></table></div><div id="accountEditor" style="margin-top:20px"></div></div>';
+}
+function editManagedAccount(index){
+if(!requireAccountAdmin())return;var u=getUsers()[index];if(!u)return;
+document.getElementById('accountEditor').innerHTML='<h3>Edit Akun</h3><form onsubmit="saveManagedAccount(event,'+index+')"><div class="form-group"><label for="managedName">Nama</label><input id="managedName" required value="'+escHtml(u.nama||'')+'"></div><div class="form-group"><label>Username</label><input disabled value="'+escHtml(u.username)+'"></div><div class="form-group"><label for="managedRole">Role</label><select id="managedRole">'+['admin','pengawas','kepala'].map(function(r){return '<option value="'+r+'" '+(u.role===r?'selected':'')+'>'+accountRoleLabel(r)+'</option>';}).join('')+'</select></div><button class="btn btn-primary" type="submit">💾 Simpan</button> <button class="btn btn-secondary" type="button" onclick="render()">Batal</button></form>';
+}
+function saveManagedAccount(event,index){
+event.preventDefault();if(!requireAccountAdmin())return;
+var users=getUsers(),u=users[index],session=getSession();if(!u)return;
+var nama=document.getElementById('managedName').value.trim(),role=document.getElementById('managedRole').value;
+if(!nama||['admin','pengawas','kepala'].indexOf(role)===-1){alert('Nama dan role wajib diisi dengan benar.');return;}
+if(u.username===session.username&&role!==u.role){alert('Role akun yang sedang login tidak dapat diubah.');return;}
+if(u.role==='admin'&&role!=='admin'&&users.filter(function(x){return x.role==='admin';}).length<=1){alert('Administrator terakhir tidak dapat diubah rolenya.');return;}
+u.nama=nama;u.role=role;saveUsers(users);
+if(u.username===session.username){session.nama=nama;saveSession(session);}
+render();alert('Akun berhasil diperbarui di browser ini.');
+}
+function resetManagedAccountPassword(index){
+if(!requireAccountAdmin())return;var u=getUsers()[index];if(!u)return;
+document.getElementById('accountEditor').innerHTML='<h3>Reset Password: '+escHtml(u.username)+'</h3><form onsubmit="saveManagedAccountPassword(event,'+index+')"><div class="form-group"><label for="managedPassword">Password baru (minimal 6 karakter)</label><input id="managedPassword" type="password" minlength="6" required autocomplete="new-password"></div><div class="form-group"><label for="managedPasswordConfirm">Konfirmasi password baru</label><input id="managedPasswordConfirm" type="password" minlength="6" required autocomplete="new-password"></div><button class="btn btn-primary" type="submit">Simpan Password</button> <button class="btn btn-secondary" type="button" onclick="render()">Batal</button></form>';
+}
+function saveManagedAccountPassword(event,index){
+event.preventDefault();if(!requireAccountAdmin())return;
+var users=getUsers(),u=users[index];if(!u)return;
+var password=document.getElementById('managedPassword').value,confirmPassword=document.getElementById('managedPasswordConfirm').value;
+if(password.length<6){alert('Password minimal 6 karakter.');return;}
+if(password!==confirmPassword){alert('Konfirmasi password tidak cocok.');return;}
+u.password=password;saveUsers(users);render();alert('Password berhasil diperbarui di browser ini.');
+}
+function deleteManagedAccount(index){
+if(!requireAccountAdmin())return;var users=getUsers(),u=users[index],session=getSession();if(!u)return;
+if(u.username===session.username){alert('Akun yang sedang login tidak dapat dihapus.');return;}
+if(u.role==='admin'&&users.filter(function(x){return x.role==='admin';}).length<=1){alert('Administrator terakhir tidak dapat dihapus.');return;}
+if(!confirm('Hapus akun '+u.username+' dari browser ini? Data supervisi dan kode aktivasi tidak ikut dihapus.'))return;
+users.splice(index,1);saveUsers(users);render();
+}
 function renderActivationCodes(){
 var s=getSession();if(!s||s.role!=='admin')return '<div class="card"><p>Akses ditolak.</p></div>';
-var codes=getActivationCodes(), html='<div class="card"><h2>🔑 Kode Aktivasi</h2><div class="tabs" style="margin:12px 0"><button type="button" class="btn btn-sm btn-info" id="btnActivationSync">🔄 Sinkronisasi</button></div><p style="color:#64748b;margin:10px 0 20px">Kode disimpan lokal dan dapat disinkronkan ke GitHub Pages.</p><div class="btn-group"><button class="btn btn-primary" onclick="issueActivationCode(\'pengawas\')">+ Kode Pengawas</button><button class="btn btn-success" onclick="issueActivationCode(\'kepala\')">+ Kode Kepala Madrasah</button><button class="btn btn-info" onclick="issueBulkActivationCodes()">+ Terbitkan 10 Kode</button></div><div style="overflow:auto;margin-top:20px"><table class="instrumen-table"><tr><th>Kode</th><th>Role</th><th>Pengguna</th><th>Status</th><th>Aksi</th></tr>';
+if(activationAdminTab==='accounts')return renderManageAccounts();
+var codes=getActivationCodes(), html='<div class="card"><h2>🔑 Kode Aktivasi</h2>'+renderActivationAdminTabs()+'<div class="tabs" style="margin:12px 0"><button type="button" class="btn btn-sm btn-info" id="btnActivationSync">🔄 Sinkronisasi</button></div><p style="color:#64748b;margin:10px 0 20px">Kode disimpan lokal dan dapat disinkronkan ke GitHub Pages.</p><div class="btn-group"><button class="btn btn-primary" onclick="issueActivationCode(\'pengawas\')">+ Kode Pengawas</button><button class="btn btn-success" onclick="issueActivationCode(\'kepala\')">+ Kode Kepala Madrasah</button><button class="btn btn-info" onclick="issueBulkActivationCodes()">+ Terbitkan 10 Kode</button></div><div style="overflow:auto;margin-top:20px"><table class="instrumen-table"><tr><th>Kode</th><th>Role</th><th>Pengguna</th><th>Status</th><th>Aksi</th></tr>';
 codes.forEach(function(c,i){html+='<tr><td>'+escHtml(c.code)+'</td><td>'+escHtml(c.role==='kepala'?'Kepala Madrasah':'Pengawas')+'</td><td>'+escHtml(c.user||'-')+'</td><td>'+(c.used?'Sudah digunakan':'Belum digunakan')+'</td><td style="white-space:nowrap"><button class="btn btn-sm btn-info" title="Copy kode aktivasi" aria-label="Copy kode aktivasi" onclick="copyActivationCode('+i+')">📋</button> <button class="btn btn-sm btn-warning" title="Edit kode aktivasi" aria-label="Edit kode aktivasi" onclick="editActivationCode('+i+')">✏️</button> <button class="btn btn-sm btn-danger" title="Hapus kode aktivasi" aria-label="Hapus kode aktivasi" onclick="deleteActivationCode('+i+')">🗑️</button></td></tr>'});
 var result=html+'</table></div></div>';
 setTimeout(function(){var b=document.getElementById('btnActivationSync');if(b)b.onclick=showActivationSync;},0);
@@ -3277,6 +3328,7 @@ if(!d)return;
 var pengawas=getPengawas();
 var madrasahList=getAllMadrasah();
 var madrasahData=madrasahList.find(function(m){return m.nama===d.madrasahNama})||{};
+var sigId={kabupatenKota:(madrasahData&&madrasahData.kabupaten)||(pengawas&&pengawas.kabupaten)||''};
 var w=window.open('','_blank');
 var html='<html><head><title>Cetak Instrumen Kokurikuler</title><style>';
 html+='body{font-family:Arial,sans-serif;padding:20px;font-size:12px}';
@@ -3332,7 +3384,7 @@ html+='<table class="ttd-table"><tr>';
 html+='<td style="width:50%"><p>&nbsp;</p><p>Pembina Kokurikuler,</p><br><br><br>';
 html+='<p style="margin-bottom:0">'+(madrasahData.kepala||'.........................')+'</p>';
 html+='<p style="margin-top:0">NIP. '+(madrasahData.nipKepala||'.........................')+'</p></td>';
-html+='<td style="width:50%"><p>'+escHtml(getTanggalTtd(id))+'</p><p>'+escHtml(getSupervisorSignatureLabel(d))+'</p><br><br><br>';
+html+='<td style="width:50%"><p>'+escHtml(getTanggalTtd(sigId))+'</p><p>'+escHtml(getSupervisorSignatureLabel(d))+'</p><br><br><br>';
 html+='<p style="margin-bottom:0">'+(pengawas.nama||'.........................')+'</p>';
 html+='<p style="margin-top:0">NIP. '+(pengawas.nip||'.........................')+'</p></td>';
 html+='</tr></table>';
@@ -3626,6 +3678,7 @@ if(!d)return;
 var pengawas=getPengawas();
 var madrasahList=getAllMadrasah();
 var madrasahData=madrasahList.find(function(m){return m.nama===d.madrasahNama})||{};
+var sigId={kabupatenKota:(madrasahData&&madrasahData.kabupaten)||(pengawas&&pengawas.kabupaten)||''};
 var w=window.open('','_blank');
 var html='<html><head><title>Cetak Instrumen Ekstrakurikuler</title><style>';
 html+='body{font-family:Arial,sans-serif;padding:20px;font-size:12px}';
@@ -3681,7 +3734,7 @@ html+='<table class="ttd-table"><tr>';
 html+='<td style="width:50%"><p>&nbsp;</p><p>Pembina Ekstrakurikuler,</p><br><br><br>';
 html+='<p style="margin-bottom:0">..........................</p>';
 html+='<p style="margin-top:0">NIP. ..........................</p></td>';
-html+='<td style="width:50%"><p>'+escHtml(getTanggalTtd(id))+'</p><p>'+escHtml(getSupervisorSignatureLabel(d))+'</p><br><br><br>';
+html+='<td style="width:50%"><p>'+escHtml(getTanggalTtd(sigId))+'</p><p>'+escHtml(getSupervisorSignatureLabel(d))+'</p><br><br><br>';
 html+='<p style="margin-bottom:0">'+(pengawas.nama||'..........................')+'</p>';
 html+='<p style="margin-top:0">NIP. '+(pengawas.nip||'..........................')+'</p></td>';
 html+='</tr></table>';
@@ -3997,6 +4050,7 @@ if(!d)return;
 var pengawas=getPengawas();
 var madrasahList=getAllMadrasah();
 var madrasahData=madrasahList.find(function(m){return m.nama===d.madrasahNama})||{};
+var sigId={kabupatenKota:(madrasahData&&madrasahData.kabupaten)||(pengawas&&pengawas.kabupaten)||''};
 var w=window.open('','_blank');
 var html='<html><head><title>Cetak Instrumen Iklim Madrasah</title><style>';
 html+='body{font-family:Arial,sans-serif;padding:20px;font-size:12px}';
@@ -4052,7 +4106,7 @@ html+='<table class="ttd-table"><tr>';
 html+='<td style="width:50%"><p>&nbsp;</p><p>Kepala Madrasah,</p><br><br><br>';
 html+='<p style="margin-bottom:0">'+(madrasahData.kepala||'..........................')+'</p>';
 html+='<p style="margin-top:0">NIP. '+(madrasahData.nipKepala||'..........................')+'</p></td>';
-html+='<td style="width:50%"><p>'+escHtml(getTanggalTtd(id))+'</p><p>'+escHtml(getSupervisorSignatureLabel(d))+'</p><br><br><br>';
+html+='<td style="width:50%"><p>'+escHtml(getTanggalTtd(sigId))+'</p><p>'+escHtml(getSupervisorSignatureLabel(d))+'</p><br><br><br>';
 html+='<p style="margin-bottom:0">'+(pengawas.nama||'..........................')+'</p>';
 html+='<p style="margin-top:0">NIP. '+(pengawas.nip||'..........................')+'</p></td>';
 html+='</tr></table>';
