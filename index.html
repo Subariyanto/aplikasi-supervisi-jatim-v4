@@ -383,27 +383,23 @@ body .header-user .badge{display:none!important}
 @media(max-width:900px){
 .navbar-list>li.nav-danger{margin-top:4px;padding-top:4px}
 }
-/* ===== Hero Beranda (pembuka + moto) ===== */
-.hero{position:relative;overflow:hidden;background:linear-gradient(150deg,#111827 0%,#0d1522 55%,#0a101b 100%);border:1px solid #0b1220;border-radius:16px;padding:30px 28px 26px;margin:0 0 16px;box-shadow:0 2px 14px rgba(17,24,39,.12),inset 0 1px 0 rgba(255,255,255,.05)}
-.hero::after{content:'';position:absolute;inset:0;background:radial-gradient(760px 240px at 50% -22%,rgba(255,255,255,.09),transparent 72%);pointer-events:none}
-.hero-inner{position:relative;max-width:74ch;margin:0 auto}
-.hero-title{margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-weight:700;font-size:1.52rem;line-height:1.36;letter-spacing:-.15px;color:#fff;text-align:center;text-wrap:balance}
-.hero-body p{margin:0;font-size:.885rem;line-height:1.74;color:#cbd5e1;text-align:left}
-.hero-body p+p{margin-top:15px}
-.hero-motto{margin:24px 0 0;padding-top:18px;border-top:1px solid rgba(255,255,255,.15);text-align:center}
-.hero-motto p{margin:0;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:1rem;line-height:1.64;color:#f3f4f6;letter-spacing:.15px}
-.hero-motto .m3{display:block}
-@media(max-width:760px){
-.hero-br{display:none}
-.hero{padding:22px 19px 20px;border-radius:14px;margin-bottom:14px}
-.hero-title{font-size:1.28rem;line-height:1.4;margin-bottom:14px;text-wrap:normal}
-.hero-body p{font-size:.85rem;line-height:1.68}
-.hero-body p+p{margin-top:12px}
-.hero-motto{margin-top:19px;padding-top:15px}
-.hero-motto p{font-size:.93rem;line-height:1.62}
-.hero-motto .m1,.hero-motto .m2{display:block}
+/* ===== Tulisan filosofi di banner (kanan judul aplikasi) ===== */
+.site-header{padding:0;text-align:left}
+.header-top{align-items:center;padding:6px 14px}
+.header-motto{flex:0 1 auto;margin-left:auto;min-width:0;max-width:900px;padding:2px 0 2px 18px;margin-right:4px;border-left:1px solid #e5e7eb;display:flex;flex-direction:column;justify-content:center;text-align:left}
+.hm-title{margin:0;font-family:Georgia,'Times New Roman',serif;font-weight:700;font-size:.84rem;line-height:1.26;color:#111827;letter-spacing:-.1px}
+.hm-body{margin:4px 0 0;font-size:.685rem;line-height:1.46;color:#4b5563}
+.hm-motto{margin:5px 0 0;padding-top:5px;border-top:1px solid #e5e7eb;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:.725rem;line-height:1.3;color:#374151}
+@media(max-width:1180px){.hm-body{display:none}.header-motto{max-width:470px}.hm-title{font-size:.78rem}.hm-motto{font-size:.7rem}}
+@media(max-width:860px){
+.header-top{flex-wrap:wrap;row-gap:0;padding:6px 12px;min-height:0}
+.header-brand{flex:1 1 100%;min-width:0}
+.header-motto{flex:1 1 100%;margin:0;max-width:none;padding:5px 0 1px;border-left:0;border-top:1px solid #e5e7eb;text-align:left}
+.hm-body{display:none}
+.hm-title{font-size:.75rem;line-height:1.3}
+.hm-motto{margin-top:4px;padding-top:0;border-top:0;font-size:.69rem;line-height:1.32}
 }
-@media print{.hero{background:#fff!important;border:1px solid #ccc;box-shadow:none;padding:14px 16px}.hero::after{display:none}.hero-title,.hero-body p,.hero-motto p{color:#111827}.hero-motto{border-top-color:#ccc}}
+@media print{.header-motto{display:none}}
 </style>
 </head>
 <body>
@@ -429,6 +425,12 @@ body .header-user .badge{display:none!important}
 <h1>Aplikasi Supervisi PM-KBC</h1>
 <div class="header-user" id="headerUser"></div>
 </div>
+</div>
+<div class="header-motto">
+<h2 class="hm-title">Dari Refleksi Menuju Aksi, dari Supervisi Menuju Transformasi</h2>
+<p class="hm-body">Aplikasi Supervisi Pembelajaran Mendalam Integrasi Kurikulum Berbasis Cinta (KBC) hadir untuk membantu pengawas, kepala madrasah, dan guru melakukan refleksi serta perbaikan pembelajaran secara sistematis, efektif, dan berkelanjutan.</p>
+<p class="hm-body">Supervisi bukan sekadar menilai atau memenuhi administrasi, melainkan proses pendampingan untuk menumbuhkan budaya belajar, menghadirkan pembelajaran yang berkesadaran, bermakna, dan menggembirakan, serta menginternalisasikan nilai-nilai Panca Cinta.</p>
+<p class="hm-motto">Supervisi yang menginspirasi, pendampingan yang berdampak, menuju madrasah bermutu dan berkarakter.</p>
 </div>
 </div>
 </header>
@@ -1727,14 +1729,7 @@ const avg=data.length?data.reduce(function(a,d){return a+calcTotal(d)},0)/data.l
 var head='<div class="pg-head"><div><h2>Dashboard</h2><p>Ringkasan supervisi pembelajaran PM-KBC &middot; '+roleLabel+'</p></div>';
 head+='<div class="pg-head-act"><button class="pg-btn" onclick="navigate(\'rekap\')">📊 Rekap Hasil</button><button class="pg-btn" onclick="navigate(\'input-observasi\')">📝 Mulai Observasi</button></div></div>';
 
-var hero='<section class="hero" aria-label="Filosofi supervisi PM-KBC"><div class="hero-inner">';
-hero+='<h3 class="hero-title">Dari Refleksi Menuju Aksi,<br class="hero-br"> dari&nbsp;Supervisi Menuju Transformasi</h3>';
-hero+='<div class="hero-body">';
-hero+='<p>Aplikasi Supervisi Pembelajaran Mendalam Integrasi Kurikulum Berbasis Cinta (KBC) hadir untuk membantu pengawas, kepala madrasah, dan guru melakukan refleksi serta perbaikan pembelajaran secara sistematis, efektif, dan berkelanjutan.</p>';
-hero+='<p>Supervisi bukan sekadar menilai atau memenuhi administrasi, melainkan proses pendampingan untuk menumbuhkan budaya belajar, menghadirkan pembelajaran yang berkesadaran, bermakna, dan menggembirakan, serta menginternalisasikan nilai-nilai Panca Cinta.</p>';
-hero+='</div>';
-hero+='<div class="hero-motto"><p><span class="m1">Supervisi yang menginspirasi,</span> <span class="m2">pendampingan yang berdampak,</span> <span class="m3">menuju madrasah bermutu dan berkarakter.</span></p></div>';
-hero+='</div></section>';
+
 
 var stats='<div class="ek-stats">';
 stats+='<div class="ek-stat"><b>'+data.length+'</b><span>Total Supervisi</span></div>';
@@ -1776,7 +1771,7 @@ table+='<th>Nama</th><th>Jenjang</th><th class="num">Perencanaan</th><th class="
 table+='</tr></thead><tbody>'+rows+'</tbody></table></div>';
 table+='<div class="ek-foot"><small>'+data.length+' data supervisi &middot; rata-rata '+avg.toFixed(1)+'%</small><button class="ek-link" onclick="newForm()">+ Supervisi Baru</button></div></div>';
 
-return head+hero+stats+charts+table;
+return head+stats+charts+table;
 }
 
 function drawChart(){
