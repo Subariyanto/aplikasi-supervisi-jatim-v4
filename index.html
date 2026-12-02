@@ -376,6 +376,13 @@ body .header-user .badge{display:none!important}
 .sidebar-credit{padding:13px 14px calc(18px + env(safe-area-inset-bottom,0px));font-size:.72rem}
 .sidebar-credit .sc-brand{font-size:.74rem}
 }
+/* Item menu mandiri (Panduan, Logout) di luar submenu */
+.navbar-list>li.nav-standalone>a.dd-danger{color:#fca5a5}
+.navbar-list>li.nav-standalone>a.dd-danger:hover{color:#ffe6e6;background:rgba(220,38,38,.22)}
+.navbar-list>li.nav-danger{margin-top:6px;border-top:1px solid rgba(255,255,255,.10);padding-top:6px}
+@media(max-width:900px){
+.navbar-list>li.nav-danger{margin-top:4px;padding-top:4px}
+}
 </style>
 </head>
 <body>
@@ -464,10 +471,10 @@ body .header-user .badge{display:none!important}
 <a onclick="navigate('ubah-password')" data-nav="ubah-password">🔐 Ubah Password</a>
 <a onclick="navigate('backup-restore')" data-nav="backup-restore">💾 Backup & Restore</a>
 <a onclick="navigate('activation-codes')" data-nav="activation-codes" class="admin-only">🔑 Kode Aktivasi</a>
-<a onclick="window.open('panduan.html','_blank')">📖 Panduan</a>
-<a class="dd-danger" onclick="doLogout()">🚪 Logout</a>
 </div>
 </li>
+<li class="nav-standalone"><a onclick="window.open('panduan.html','_blank')">📖 Panduan</a></li>
+<li class="nav-standalone nav-danger"><a class="dd-danger" onclick="doLogout()">🚪 Logout</a></li>
 </ul>
 </div>
 </nav>
