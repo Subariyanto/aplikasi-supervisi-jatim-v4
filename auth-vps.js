@@ -485,6 +485,7 @@
       '<button class="btn btn-primary" onclick="SupervisiVps.issueCode(\'pengawas\')">+ Kode Pengawas</button>' +
       '<button class="btn btn-success" onclick="SupervisiVps.issueCode(\'kepala\')">+ Kode Kepala Madrasah</button>' +
       '<button class="btn btn-info" onclick="SupervisiVps.issueBulk()">+ Terbitkan 10 Kode</button>' +
+      '<button class="btn btn-info" onclick="SupervisiVps.issueSeveral()">+ Terbitkan Kode Beberapa</button>' +
       '</div></div>' +
       '<p style="color:#64748b;margin:10px 0 20px">Kode disimpan di server. Satu kode hanya dapat dipakai untuk satu akun, ' +
       'dan akun tersebut bisa dipakai login di perangkat mana pun.</p>' +
@@ -580,14 +581,26 @@
       .catch(function (e) { alert('Gagal menerbitkan kode: ' + e.message); });
   }
 
-  function issueBulk() {
-    var role = prompt('Peran untuk 10 kode:\nKetik pengawas atau kepala', 'pengawas');
+  function issueSeveral() {
+    var input = prompt('Jumlah kode yang akan diterbitkan (1–200):', '10');
+    if (input === null) return;
+    input = input.trim();
+    if (!/^\d+$/.test(input) || Number(input) < 1 || Number(input) > 200) {
+      alert('Jumlah kode harus bilangan bulat antara 1 dan 200.');
+      return;
+    }
+    issueBulk(Number(input));
+  }
+
+  function issueBulk(count) {
+    count = typeof count === 'number' ? count : 10;
+    var role = prompt('Peran untuk ' + count + ' kode:\nKetik pengawas atau kepala', 'pengawas');
     if (role === null) return;
     role = role.trim().toLowerCase();
     if (role !== 'pengawas' && role !== 'kepala') { alert('Peran harus pengawas atau kepala.'); return; }
 
     var list = [];
-    for (var i = 0; i < 10; i++) list.push(randomCode(role));
+    for (var i = 0; i < count; i++) list.push(randomCode(role));
 
     api('code-issue', { codes: list, role: role, note: '' }, { auth: true })
       .then(function (r) {
@@ -669,6 +682,7 @@
     deleteAccount: deleteAccount,
     issueCode: issueCode,
     issueBulk: issueBulk,
+    issueSeveral: issueSeveral,
     revokeCode: revokeCode,
     deleteCode: deleteCode,
     copyCode: copyCode,
