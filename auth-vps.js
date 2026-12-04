@@ -479,7 +479,7 @@
     codesCache = [];
     setTimeout(loadCodes, 0);
     return '<div class="card"><h2>🔑 Kode Aktivasi</h2>' +
-      '<div class="activation-admin-toolbar" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0">' +
+      '<div class="activation-admin-toolbar">' +
       (typeof renderActivationAdminTabs === 'function' ? renderActivationAdminTabs() : '') +
       '<div class="btn-group activation-admin-actions" style="margin:0">' +
       '<button class="btn btn-primary" onclick="SupervisiVps.issueCode(\'pengawas\')">+ Kode Pengawas</button>' +
