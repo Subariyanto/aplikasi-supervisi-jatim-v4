@@ -1486,7 +1486,7 @@ var session=getSession();if(!session||session.role!=='admin')return;
 activationAdminTab=tab==='accounts'?'accounts':'codes';render();
 }
 function renderActivationAdminTabs(){
-return '<div class="btn-group" role="tablist" aria-label="Pengaturan aktivasi dan akun" style="margin:14px 0"><button type="button" role="tab" aria-selected="'+(activationAdminTab==='codes')+'" class="btn '+(activationAdminTab==='codes'?'btn-primary':'btn-secondary')+'" onclick="setActivationAdminTab(\'codes\')">🔑 Kode Aktivasi</button><button type="button" role="tab" aria-selected="'+(activationAdminTab==='accounts')+'" class="btn '+(activationAdminTab==='accounts'?'btn-primary':'btn-secondary')+'" onclick="setActivationAdminTab(\'accounts\')">👥 Kelola Akun</button></div>';
+return '<div class="btn-group" role="tablist" aria-label="Pengaturan aktivasi dan akun" style="margin:0"><button type="button" role="tab" aria-selected="'+(activationAdminTab==='codes')+'" class="btn '+(activationAdminTab==='codes'?'btn-primary':'btn-secondary')+'" onclick="setActivationAdminTab(\'codes\')">🔑 Kode Aktivasi</button><button type="button" role="tab" aria-selected="'+(activationAdminTab==='accounts')+'" class="btn '+(activationAdminTab==='accounts'?'btn-primary':'btn-secondary')+'" onclick="setActivationAdminTab(\'accounts\')">👥 Kelola Akun</button></div>';
 }
 function requireAccountAdmin(){var s=getSession();if(!s||s.role!=='admin'){alert('Akses ditolak. Hanya administrator yang dapat mengelola akun.');return false;}return true;}
 function accountRoleLabel(role){return {admin:'Administrator',pengawas:'Pengawas',kepala:'Kepala Madrasah'}[role]||role||'-';}
