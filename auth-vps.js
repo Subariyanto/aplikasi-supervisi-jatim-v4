@@ -479,13 +479,15 @@
     codesCache = [];
     setTimeout(loadCodes, 0);
     return '<div class="card"><h2>🔑 Kode Aktivasi</h2>' +
+      '<div class="activation-admin-toolbar" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0">' +
       (typeof renderActivationAdminTabs === 'function' ? renderActivationAdminTabs() : '') +
-      '<p style="color:#64748b;margin:10px 0 20px">Kode disimpan di server. Satu kode hanya dapat dipakai untuk satu akun, ' +
-      'dan akun tersebut bisa dipakai login di perangkat mana pun.</p>' +
-      '<div class="btn-group" style="margin-bottom:8px">' +
+      '<div class="btn-group activation-admin-actions" style="margin:0">' +
       '<button class="btn btn-primary" onclick="SupervisiVps.issueCode(\'pengawas\')">+ Kode Pengawas</button>' +
       '<button class="btn btn-success" onclick="SupervisiVps.issueCode(\'kepala\')">+ Kode Kepala Madrasah</button>' +
-      '<button class="btn btn-info" onclick="SupervisiVps.issueBulk()">+ Terbitkan 10 Kode</button></div>' +
+      '<button class="btn btn-info" onclick="SupervisiVps.issueBulk()">+ Terbitkan 10 Kode</button>' +
+      '</div></div>' +
+      '<p style="color:#64748b;margin:10px 0 20px">Kode disimpan di server. Satu kode hanya dapat dipakai untuk satu akun, ' +
+      'dan akun tersebut bisa dipakai login di perangkat mana pun.</p>' +
       '<div class="form-group" style="margin-top:18px"><label for="adminSearch-codes">🔎 Pencarian</label>' +
       '<input type="search" id="adminSearch-codes" placeholder="Cari kode, pengguna, peran, atau status..." autocomplete="off" ' +
       'oninput="SupervisiVps.filterCodes(this.value)"><small id="adminSearchCount-codes" aria-live="polite"></small></div>' +
