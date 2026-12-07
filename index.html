@@ -1461,12 +1461,11 @@ render();
 // ===== ROLE ACCESS CONTROL =====
 function applyRoleVisibility(role){
 var isAdmin=role==='admin', isPengawas=role==='pengawas';
-var restricted=['activation-codes','madrasah','pengawas','kepala-madrasah','input-kokurikuler','rekap-kokurikuler','laporan-kokurikuler','laporan-kokurikuler-madrasah','laporan-kokurikuler-kkma','input-ekstrakurikuler','rekap-ekstrakurikuler','laporan-ekstrakurikuler','laporan-ekstrakurikuler-madrasah','laporan-ekstrakurikuler-kkma','input-iklim-madrasah','rekap-iklim-madrasah','laporan-iklim-madrasah','laporan-iklim-madrasah-madrasah','laporan-iklim-madrasah-kkma','backup-restore'];
+var restricted=['activation-codes','madrasah','pengawas','kepala-madrasah','input-kokurikuler','rekap-kokurikuler','laporan-kokurikuler','laporan-kokurikuler-madrasah','laporan-kokurikuler-kkma','input-ekstrakurikuler','rekap-ekstrakurikuler','laporan-ekstrakurikuler','laporan-ekstrakurikuler-madrasah','laporan-ekstrakurikuler-kkma','input-iklim-madrasah','rekap-iklim-madrasah','laporan-iklim-madrasah','laporan-iklim-madrasah-madrasah','laporan-iklim-madrasah-kkma'];
 var readOnly=['rekap','cetak','laporan','rekap-kokurikuler','laporan-kokurikuler','laporan-kokurikuler-madrasah','laporan-kokurikuler-kkma','rekap-ekstrakurikuler','laporan-ekstrakurikuler','laporan-ekstrakurikuler-madrasah','laporan-ekstrakurikuler-kkma','rekap-iklim-madrasah','laporan-iklim-madrasah','laporan-iklim-madrasah-madrasah','laporan-iklim-madrasah-kkma'];
  document.querySelectorAll('[data-nav]').forEach(function(el){
   var nav=el.getAttribute('data-nav'), hide=false;
   if(!isAdmin && nav==='activation-codes') hide=true;
-  if(!isAdmin && nav==='backup-restore') hide=true;
   if(role==='kepala' && restricted.indexOf(nav)!==-1) hide=true;
   if(el.classList.contains('pengawas-only') && role==='kepala') hide=true;
   if(el.classList.contains('kepala-only') && role!=='kepala') hide=true;
@@ -5909,7 +5908,7 @@ try{window.addEventListener('beforeunload',function(e){if(fsEnabled&&fsHandle&&f
 // ===== BACKUP & RESTORE =====
 function renderBackupRestore(){
 var html='<div class="card"><h2 style="margin-bottom:20px">&#128190; Export/Backup & Restore</h2>';
-html+='<p style="color:#64748b;margin-bottom:20px">Backup semua data ke file JSON atau restore dari file backup sebelumnya.</p>';
+html+='<p style="color:#64748b;margin-bottom:20px">Backup data lokal di browser/perangkat ini ke file JSON atau restore dari file backup sebelumnya. Data ini tidak otomatis tersinkron ke perangkat lain.</p>';
 html+='<div class="grid-2">';
 html+='<div class="stat-card"><h3 style="margin-bottom:15px">&#128229; Export / Backup</h3>';
 html+='<p style="color:#64748b;font-size:.85rem;margin-bottom:15px">Download semua data (pengawas, madrasah, guru, supervisi, kokurikuler, ekstrakurikuler, iklim madrasah) ke file JSON.</p>';
@@ -5934,9 +5933,11 @@ supervisi:getData(),
 kokurikuler:(function(){try{return JSON.parse(localStorage.getItem(KOKURIKULER_KEY))||[]}catch(e){return[]}})(),
 ekstrakurikuler:(function(){try{return JSON.parse(localStorage.getItem(EKSTRAKURIKULER_KEY))||[]}catch(e){return[]}})(),
 iklimMadrasah:(function(){try{return JSON.parse(localStorage.getItem(IKLIM_MADRASAH_KEY))||[]}catch(e){return[]}})(),
-indikator:(function(){try{return JSON.parse(localStorage.getItem(INDIKATOR_KEY))||null}catch(e){return null}})(),
-users:getUsers()
+indikator:(function(){try{return JSON.parse(localStorage.getItem(INDIKATOR_KEY))||null}catch(e){return null}})()
 };
+// Akun dan password hanya boleh dicadangkan oleh administrator.
+var session=getSession();
+if(session&&session.role==='admin')backup.users=getUsers();
 var blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
 var url=URL.createObjectURL(blob);
 var a=document.createElement('a');
@@ -5961,7 +5962,9 @@ if(backup.kokurikuler)localStorage.setItem(KOKURIKULER_KEY,JSON.stringify(backup
 if(backup.ekstrakurikuler)localStorage.setItem(EKSTRAKURIKULER_KEY,JSON.stringify(backup.ekstrakurikuler));
 if(backup.iklimMadrasah)localStorage.setItem(IKLIM_MADRASAH_KEY,JSON.stringify(backup.iklimMadrasah));
 if(backup.indikator)localStorage.setItem(INDIKATOR_KEY,JSON.stringify(backup.indikator));
-if(backup.users)saveUsers(backup.users);
+// Backup lama dapat memuat akun; non-admin tidak boleh menimpa akun/password.
+var session=getSession();
+if(session&&session.role==='admin'&&backup.users)saveUsers(backup.users);
 alert('Restore berhasil! Data telah dipulihkan.');
 render();
 }catch(err){alert('Gagal restore: '+err.message);}
